@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extractor de PPTX</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; background: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 20px auto; background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .header { padding: 30px; text-align: center; border-bottom: 1px solid #e0e0e0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 8px 8px 0 0; }
+        .header h1 { margin: 0; }
+        .content { padding: 30px; }
+        .upload-box { border: 2px dashed #ccc; border-radius: 8px; padding: 40px; text-align: center; background: #fafafa; cursor: pointer; transition: background 0.3s; }
+        .upload-box:hover { background: #f0f0f0; }
+        #file-input { display: none; }
+        #file-name { margin-top: 15px; font-weight: bold; color: #555; }
+        button { background: #667eea; color: white; border: none; padding: 12px 25px; font-size: 16px; border-radius: 5px; cursor: pointer; transition: background 0.3s; display: block; width: 100%; margin-top: 20px; font-weight: bold; }
+        button:disabled { background: #aaa; cursor: not-allowed; }
+        #status { margin-top: 20px; text-align: center; font-size: 1.1em; }
+        .loading { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(102, 126, 234, 0.3); border-radius: 50%; border-top-color: #667eea; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        pre { background: #2d2d2d; color: #f8f8f2; padding: 20px; border-radius: 8px; overflow-x: auto; margin-top: 20px; }
+        .error { color: #d93025; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>📊 Analizador de Presentaciones PPTX</h1>
+        </div>
+        <div class="content">
+            <form id="upload-form">
+                <label for="file-input" class="upload-box" id="upload-label">
+                    <div>Haz clic aquí o arrastra un archivo .pptx</div>
+                    <div id="file-name">Ningún archivo seleccionado</div>
+                </label>
+                <input type="file" id="file-input" name="file" accept=".pptx" required>
+                <button type="submit" id="submit-btn">Analizar Presentación</button>
+            </form>
+            <div id="status"></div>
+            <div id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('upload-form');
+        const fileInput = document.getElementById('file-input');
+        const fileNameDisplay = document.getElementById('file-name');
+        const uploadLabel = document.getElementById('upload-label');
+        const submitBtn = document.getElementById('submit-btn');
+        const statusDiv = document.getElementById('status');
+        const resultsDiv = document.getElementById('results');
+
+        // Mostrar nombre de archivo
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                fileNameDisplay.textContent = fileInput.files[0].name;
+            } else {
+                fileNameDisplay.textContent = 'Ningún archivo seleccionado';
+            }
+        });
+
+        // Manejar envío del formulario
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!fileInput.files[0]) {
+                statusDiv.innerHTML = '<div class="error">Por favor, selecciona un archivo.</div>';
+                return;
+            }
+
+            // Deshabilitar botón y mostrar carga
+            submitBtn.disabled = true;
+            statusDiv.innerHTML = '<div class="loading"></div> Procesando, esto puede tardar varios minutos...';
+            resultsDiv.innerHTML = '';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    statusDiv.innerHTML = '<span style="color: green; font-weight: bold;">✅ ¡Análisis completado!</span>';
+                    // Formatear el JSON para mostrarlo bonito
+                    resultsDiv.innerHTML = `<pre>${JSON.stringify(data.data, null, 2)}</pre>`;
+                } else {
+                    throw new Error(data.error);
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                statusDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            } finally {
+                // Volver a habilitar el botón
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+
+</body>
+</html>
